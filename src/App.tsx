@@ -1,71 +1,70 @@
-import React, { useState } from 'react';
-import { UploadSection } from './components/UploadSection';
-import { ResultSection } from './components/ResultSection';
-import { HowItWorks } from './components/HowItWorks';
-import { analyzeCV, CVAnalysisResult } from './lib/gemini';
-import { AnimatePresence } from 'motion/react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { CircleHelp, X } from 'lucide-react';
+import UploadSection, { type Draft } from './components/UploadSection';
+import { buildAnalysis, type Analysis } from './lib/analysis';
+
+const Results = lazy(() => import('./components/ResultSection'));
+
+function challengeScore() {
+  const value = new URLSearchParams(location.search).get('challenge');
+  return value && /^(100|[1-9]?\d)$/.test(value) ? Number(value) : undefined;
+}
 
 export default function App() {
-  const [isLoading, setIsLoading] = useState(false);
-  const [result, setResult] = useState<CVAnalysisResult | null>(null);
-  const [showHowItWorks, setShowHowItWorks] = useState(false);
+  const [report, setReport] = useState<{ data: Analysis; draft: Draft; demo: boolean }>();
+  const [editing, setEditing] = useState(false);
+  const [previous, setPrevious] = useState<number>();
+  const [challenge, setChallenge] = useState(challengeScore);
+  const help = useRef<HTMLDialogElement>(null);
+  const main = useRef<HTMLElement>(null);
+  const showResult = report && !editing;
 
-  const handleAnalyze = async (text: string) => {
-    setIsLoading(true);
-    try {
-      const res = await analyzeCV(text);
-      setResult(res);
-    } catch (error) {
-      console.error(error);
-      alert("Failed to analyze. The AI might be too busy replacing other jobs.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  function reset() {
+    setReport(undefined);
+    setPrevious(undefined);
+    setEditing(false);
+    setChallenge(undefined);
+    history.replaceState(null, '', location.pathname);
+  }
 
-  return (
-    <div className="min-h-screen bg-zinc-950 text-white selection:bg-red-600/30 font-sans overflow-x-hidden p-6 md:p-12 flex flex-col relative">
-      <header className="flex flex-col md:flex-row justify-between items-start mb-12 border-b border-zinc-800 pb-8 gap-4">
-        <div>
-          <p className="text-xs font-mono tracking-widest text-zinc-500 uppercase mb-2">Analysis Status: Standby</p>
-          <h2 className="text-3xl font-bold tracking-tighter">AI REPLACEMENT INDEX v.2.4</h2>
-        </div>
-        <div className="flex flex-col items-start md:items-end font-mono text-xs gap-3">
-          <div className="text-left md:text-right">
-            <p className="text-red-500">PROBABILITY: COMPUTING</p>
-            <p className="text-zinc-500 uppercase">TIMESTAMP: {new Date().toISOString().slice(0, 16).replace('T', '_')}</p>
-          </div>
-          <button 
-            onClick={() => setShowHowItWorks(true)}
-            className="px-3 py-1 border border-zinc-800 hover:bg-zinc-900 transition-colors uppercase tracking-widest text-zinc-400 hover:text-white"
-          >
-            Cơ chế hoạt động ?
-          </button>
-        </div>
-      </header>
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    if (report || document.activeElement === document.body) main.current?.focus({ preventScroll: true });
+  }, [report, editing]);
 
-      <main className="flex-1 flex flex-col">
-        {!result ? (
-          <UploadSection onAnalyze={handleAnalyze} isLoading={isLoading} />
-        ) : (
-          <ResultSection result={result} onReset={() => setResult(null)} />
-        )}
-      </main>
-
-      <footer className="mt-8 pt-6 border-t border-zinc-800 flex justify-between items-center">
-        <p className="text-xs font-mono text-zinc-600 uppercase">CAUTION: This data is predictive based on AI training trajectories.</p>
-        <div className="flex gap-4">
-          <div className="h-2 w-2 rounded-full bg-green-500"></div>
-          <div className="h-2 w-2 rounded-full bg-zinc-800"></div>
-          <div className="h-2 w-2 rounded-full bg-zinc-800"></div>
-        </div>
-      </footer>
-
-      <AnimatePresence>
-        {showHowItWorks && (
-          <HowItWorks onClose={() => setShowHowItWorks(false)} />
-        )}
-      </AnimatePresence>
-    </div>
-  );
+  return <div className="shell">
+    <header className="topbar">
+      <div className="brand"><i aria-hidden="true"/> AI Replacement Index</div>
+      <button className="help" onClick={() => help.current?.showModal()}><CircleHelp size={17}/> Cơ chế hoạt động</button>
+    </header>
+    <main ref={main} tabIndex={-1}>
+      {showResult ? <Suspense fallback={<p role="status">Đang mở kết quả…</p>}>
+        <Results result={report.data} demo={report.demo} previous={previous} challenge={challenge}
+          tone={report.draft.tone} onTone={tone => setReport({
+            ...report, draft: { ...report.draft, tone }, data: buildAnalysis(report.data, tone),
+          })}
+          onReset={reset} onEdit={() => setEditing(true)} />
+      </Suspense> : <>
+        {editing && <button className="back" onClick={() => setEditing(false)}>← Quay lại kết quả trước</button>}
+        <UploadSection initial={report?.draft} challenge={challenge} onResult={(data, draft, demo) => {
+          setPrevious(report && !report.demo && !demo ? report.data.probability : undefined);
+          setReport({ data, draft, demo });
+          setEditing(false);
+        }}/>
+      </>}
+    </main>
+    <footer><span>AI Replacement Index</span><span>Điểm số do AI ước tính, chỉ mang tính tham khảo.</span></footer>
+    <dialog ref={help} aria-labelledby="guide-title">
+      <button className="close" aria-label="Đóng hướng dẫn" onClick={() => help.current?.close()}><X /></button>
+      <h2 id="guide-title">Cơ chế hoạt động</h2>
+      <h3>01 / Đọc CV</h3>
+      <p>Trình duyệt đọc PDF hoặc TXT ngay trên thiết bị. Bạn có thể sửa nội dung trước khi gửi. Khi bấm phân tích, máy chủ chuyển văn bản đến Google Gemini. Ứng dụng không lưu CV vào cơ sở dữ liệu.</p>
+      <h3>02 / Ước tính rủi ro</h3>
+      <p>Gemini ước tính mức độ tự động hóa của từng kỹ năng trong 12 tháng tới. Điểm tổng là trung bình cộng của tất cả điểm kỹ năng, làm tròn đến số nguyên gần nhất. Mỗi kỹ năng có trọng số như nhau, bất kể thời gian bạn dành cho nó.</p>
+      <p>0–39 là an toàn, 40–79 là cảnh báo, 80–100 là nguy hiểm. Đây là ước tính tham khảo, không phải xác suất mất việc. Đổi giọng nhận xét giữ nguyên điểm. Phân tích lại có thể cho kết quả khác.</p>
+      <h3>03 / Lập kế hoạch</h3>
+      <p>Chọn từng kỹ năng để xem lý do, thử lộ trình 90 ngày rồi cập nhật CV và so sánh ngay trong phiên này. Tải lại trang sẽ xóa kết quả. Liên kết thách đấu chỉ chứa điểm số.</p>
+      <button className="primary" onClick={() => help.current?.close()}>Đã hiểu</button>
+    </dialog>
+  </div>;
 }
