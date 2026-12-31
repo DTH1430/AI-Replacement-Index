@@ -1,7 +1,7 @@
 import { risk, type Analysis } from './analysis';
 
 // A fixed-size export is independent of viewport size, expanded rows and scroll position.
-export function drawPoster(canvas: HTMLCanvasElement, data: Analysis, demo: boolean, name: string) {
+export function drawPoster(canvas: HTMLCanvasElement, data: Analysis, demo: boolean, name: string, adjusted = false) {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas unavailable');
   const white = '#fafafa', red = '#ff343f', gray = '#b8b8c0';
@@ -42,5 +42,6 @@ export function drawPoster(canvas: HTMLCanvasElement, data: Analysis, demo: bool
     rect(65, y + 18, 950, 9, '#303035');
     rect(65, y + 18, 9.5 * value, 9, color);
   });
-  draw('Ước tính tham khảo • Điểm càng thấp, rủi ro càng nhỏ.', 65, 1291, 29, gray, 500);
+  draw(adjusted ? 'Điểm tính theo tỷ lệ thời gian • Chỉ mang tính tham khảo.' :
+    'Ước tính tham khảo • Điểm càng thấp, rủi ro càng nhỏ.', 65, 1291, 29, gray, 500);
 }

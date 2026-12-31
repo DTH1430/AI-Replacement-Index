@@ -107,6 +107,48 @@ dialog > .primary { margin-top: 28px }
 .formula summary { display: flex; align-items: center; gap: 9px; width: fit-content; font-weight: 650; font-size: 15px; color: #dedee5 }
 .formula summary:hover { color: white }
 .equation { padding: 10px 14px; border-left: 2px solid var(--red); background: #19191e; font: 600 15px/1.5 var(--mono); margin-bottom: 10px }
+.allocation {
+  display: grid; grid-template-columns: minmax(260px, 36%) minmax(0, 1fr);
+  grid-template-rows: auto 1fr; align-items: start; column-gap: 7%; margin: 38px 0;
+  padding: clamp(20px, 3vw, 40px); background: #111114; border: 1px solid #333339;
+}
+.allocation-intro h2 { font-size: clamp(22px, 2.2vw, 30px); display: flex; align-items: center; gap: 12px }
+.allocation-intro svg { color: var(--red) }
+.allocation-intro p { margin-top: 14px; line-height: 1.55; font-size: 15px; color: #c5c5cd }
+.allocation-live { position: sticky; top: 0; z-index: 1; padding: 20px 0 9px; background: #111114 }
+.time-score, .time-controls, .time-label, .allocation-meta, .percent-field { display: flex; align-items: center }
+.time-score { gap: 18px; font-variant-numeric: tabular-nums }
+.time-score strong { font-size: 56px; font-weight: 900; letter-spacing: -.055em; line-height: 1 }
+.time-score span { color: #babad0; font-size: 14px }
+.time-score > div:first-child span { color: var(--red); font-size: 20px; font-weight: 800 }
+.time-score b { display: block; font-size: 15px }
+.allocation-meta, .time-label { justify-content: space-between; gap: 8px }
+.allocation-meta { flex-wrap: wrap; border-top: 1px solid #39393f; margin-top: 20px; padding-top: 8px }
+.allocation-meta > span, .time-label span { font: 600 13px var(--mono); white-space: nowrap; color: #c7c7cc }
+.allocation-meta button { font-size: 14px; font-weight: 650; min-height: 40px; gap: 6px }
+.allocation-meta button:disabled { color: #a0a0ab }
+.allocation-meta button:enabled:hover { color: #ff6870 }
+.allocation-rows { grid-area: 1 / 2 / 3 / 3 }
+.time-row + .time-row { margin-top: 14px }
+.time-label { font-size: 15px; font-weight: 650 }
+.time-controls { margin-top: 4px; gap: 14px }
+.time-controls input[type=range] {
+  appearance: none; flex: 1; min-width: 0; height: 40px; cursor: pointer;
+  background: linear-gradient(var(--red),var(--red)) left center / 0 4px no-repeat,
+              linear-gradient(#42424a,#42424a) left center / 100% 4px no-repeat;
+}
+.time-controls input[type=range]::-webkit-slider-thumb { appearance: none; width: 17px; height: 17px; background: #fff; border-radius: 50%; box-shadow: 0 0 0 3px #16161a }
+.time-controls input[type=range]::-moz-range-thumb { width: 17px; height: 17px; background: #fff; border-radius: 50%; border: 3px solid #16161a }
+.time-controls input:disabled { cursor: not-allowed; opacity: .68 }
+.percent-field { gap: 3px; border: 1px solid #48484e; background: #09090b; padding: 0 9px; height: 39px }
+.percent-field:focus-within { border-color: var(--red); box-shadow: 0 0 0 1px var(--red) }
+.percent-field input { appearance: textfield; width: 4.2ch; text-align: right; font: 600 16px/1.4 var(--mono); outline: none }
+.percent-field input::-webkit-inner-spin-button, .percent-field input::-webkit-outer-spin-button { appearance: none; margin: 0 }
+.percent-field span { font-size: 14px; color: #b6b6c2 }
+.time-controls button { color: #b6b6c2; width: 40px; height: 40px }
+.time-controls button:hover { color: white; background: #27272c }
+.time-controls .locked { color: #ff6971; background: #33171c }
+.allocation-rows > small:last-child { margin: 16px 0 0; border-top: 1px solid var(--line); padding-top: 14px }
 .notice { padding: 12px 16px; border-left: 3px solid var(--red); background: #251316; font-size: 15px; margin: 16px 0 }
 .panel .notice { margin-top: 0 }
 .details-grid { margin: 46px 0; align-items: start }
@@ -170,6 +212,18 @@ details p { font-size: 15px; padding-bottom: 12px }
   .primary { min-height: 49px }
   .kicker, footer { font-size: 12px }
   .summary { padding-bottom: 24px }
+  .allocation { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; margin: 24px 0; padding: 16px }
+  .allocation-rows { grid-area: auto; margin-top: 16px }
+  .allocation-intro p { font-size: 14px; margin-top: 10px }
+  .allocation-live { padding: 12px 0 4px; border-bottom: 1px solid #414147 }
+  .allocation-meta { margin-top: 4px; border: 0; padding-top: 0 }
+  .time-score { gap: 14px }
+  .time-score strong { font-size: 40px }
+  .time-score > div:first-child span { font-size: 16px }
+  .time-score span { font-size: 13px }
+  .time-controls { gap: 9px }
+  .time-row { scroll-margin-top: 160px }
+  .time-row input, .time-row button { scroll-margin-top: 180px }
   .progress-panel { min-height: 350px }
   .score { font-size: 90px }
   .details-grid { margin: 26px 0 }

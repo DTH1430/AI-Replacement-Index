@@ -1,3 +1,5 @@
+import { timeScore, validShares } from './timeWeights.ts';
+
 export const MAX_TEXT = 24_000;
 export const MAX_FILE = 5 * 1024 * 1024;
 export const tones = ['Nhẹ nhàng', 'Thẳng thắn', 'Cà khịa'] as const;
@@ -23,6 +25,8 @@ export interface Skill {
 }
 
 export interface Assessment {
+  /** Tenths of a percent in skillsAnalysis order, only for a complete CV allocation. */
+  cvShares?: number[];
   verdicts: Record<typeof toneKeys[Tone], string>;
   skillsAnalysis: Skill[];
   roadmap: { title: typeof roadmapTitles[number]; description: string }[];
@@ -39,10 +43,15 @@ export function scoreBreakdown(skills: Skill[]) {
   return { sum, score: Math.round(sum / skills.length) };
 }
 
-export function buildAnalysis({ skillsAnalysis, roadmap, verdicts }: Assessment, tone: Tone): Analysis {
+function initialScore(skills: Skill[], cvShares?: number[]) {
+  return cvShares ? Math.round(timeScore(skills, cvShares)) : scoreBreakdown(skills).score;
+}
+
+export function buildAnalysis({ skillsAnalysis, roadmap, verdicts, cvShares }: Assessment, tone: Tone): Analysis {
   return {
     skillsAnalysis, roadmap, verdicts,
-    probability: scoreBreakdown(skillsAnalysis).score,
+    ...(cvShares && { cvShares }),
+    probability: initialScore(skillsAnalysis, cvShares),
     verdict: verdicts[toneKeys[tone]],
   };
 }
@@ -67,6 +76,7 @@ export function isAssessment(value: unknown): value is Assessment {
   return !!data && comments.every(text => validString(text, 600))
     && new Set(comments.map(text => text.trim())).size === tones.length
     && Array.isArray(data.skillsAnalysis) && data.skillsAnalysis.length >= 1 && data.skillsAnalysis.length <= 12
+    && (data.cvShares === undefined || validShares(data.cvShares, data.skillsAnalysis.length))
     && data.skillsAnalysis.every(s => validString(s?.name, 100) && validScore(s.obsolescenceScore)
       && validString(s.reasoning, 1000))
     && Array.isArray(data.roadmap) && data.roadmap.length === 3
@@ -76,6 +86,6 @@ export function isAssessment(value: unknown): value is Assessment {
 export function isAnalysis(value: unknown): value is Analysis {
   if (!isAssessment(value)) return false;
   const data = value as Partial<Analysis>;
-  return data.probability === scoreBreakdown(value.skillsAnalysis).score
+  return data.probability === initialScore(value.skillsAnalysis, value.cvShares)
     && tones.some(tone => value.verdicts[toneKeys[tone]] === data.verdict);
 }

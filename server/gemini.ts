@@ -1,13 +1,19 @@
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
-import { roadmapTitles } from '../src/lib/analysis.ts';
+import { isAssessment, roadmapTitles } from '../src/lib/analysis.ts';
+import { markPercentages, resolveShares } from './timeEvidence.ts';
+
+const timeInstructions = `
+Các ký hiệu [P1], [P2]... đánh dấu tỷ lệ phần trăm ngay phía trước. Với mỗi nhóm công việc, trả timeRef là SỐ THỨ TỰ của ký hiệu chỉ phần thời gian làm việc dành cho nhóm đó. Ví dụ "Soạn bài 60%[P1] thời gian, giảng dạy 40%[P2]" cho timeRef lần lượt là 1 và 2. Không đưa ký hiệu vào nội dung khác.
+Chỉ dùng khi CV nêu rõ phân bổ thời gian cho tất cả các nhóm trong cùng một kỳ, mỗi nhóm khớp một tỷ lệ riêng. Có thể có tiêu đề chung hoặc chỉ nhóm đầu ghi "thời gian". Không dùng KPI, doanh số, tỷ lệ thành công, thời gian tiết kiệm, mức tăng giảm, khoảng ước lượng hay phần trăm kỹ năng. Nếu thiếu hoặc mơ hồ, trả 0 cho mọi timeRef. Không suy đoán, tính phần còn thiếu hay thay đổi cách chia nhóm và chấm điểm để khớp tỷ lệ.`;
 
 export function createAnalyzer(apiKey?: string, model = process.env.GEMINI_MODEL || 'gemini-3-flash-preview') {
   if (!apiKey) return undefined;
   const client = new GoogleGenAI({ apiKey, httpOptions: { timeout: 45_000 } });
   return async (text: string) => {
+    const { cv, values } = markPercentages(text);
     const response = await client.models.generateContent({
       model,
-      contents: JSON.stringify({ cv: text }),
+      contents: JSON.stringify({ cv }),
       config: {
         ...(model === 'gemini-3-flash-preview' && {
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
@@ -29,7 +35,7 @@ Từ cùng một đánh giá, viết ba nhận xét khác biệt, mỗi nhận x
 - direct (Thẳng thắn) nêu ngay công việc dễ tự động hóa nhất và một hành động ưu tiên. Giọng chuyên nghiệp, trung tính, tuyệt đối không đùa, mỉa mai, ví von, trách móc hay khen xã giao.
 - roast (Cà khịa) mở đầu bằng câu đùa nhân hóa một công cụ hoặc tác vụ trong CV, sau đó gợi ý hành động. Ví dụ về cách viết “Bảng tính sắp xin nghỉ phép vì AI nhận hết ca đêm rồi. Bạn thử tìm nguyên nhân doanh thu giảm nhé.” Không nhắc mất việc, không so tốc độ, không nhắm vào cá nhân.
 Đề xuất đúng 3 bước có đầu ra đo được theo thứ tự ngày 30, 60, 90. Chọn 3 tiêu đề tiếng Việt khác nhau trong danh sách cho phép. Mô tả cụ thể, phù hợp tiêu đề và CV. Không hứa hẹn mức tăng trưởng.
-Viết mọi nội dung bằng tiếng Việt, chỉ giữ nguyên tên công nghệ và công cụ chuyên môn. Không đưa tên người, tên công ty, địa chỉ, thông tin liên hệ hay định danh cá nhân vào kết quả.`,
+Viết mọi nội dung bằng tiếng Việt, chỉ giữ nguyên tên công nghệ và công cụ chuyên môn. Không đưa tên người, tên công ty, địa chỉ, thông tin liên hệ hay định danh cá nhân vào kết quả.` + (values.length ? timeInstructions : ''),
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,
@@ -52,8 +58,9 @@ Viết mọi nội dung bằng tiếng Việt, chỉ giữ nguyên tên công ng
                   name: { type: Type.STRING },
                   obsolescenceScore: { type: Type.INTEGER, minimum: 0, maximum: 100 },
                   reasoning: { type: Type.STRING },
+                  ...(values.length && { timeRef: { type: Type.INTEGER, minimum: 0, maximum: values.length } }),
                 },
-                required: ['name', 'obsolescenceScore', 'reasoning'],
+                required: ['name', 'obsolescenceScore', 'reasoning', ...(values.length ? ['timeRef'] : [])],
               },
             },
             roadmap: {
@@ -72,6 +79,13 @@ Viết mọi nội dung bằng tiếng Việt, chỉ giữ nguyên tên công ng
         },
       },
     });
-    return JSON.parse(response.text || 'null') as unknown;
+    const raw = JSON.parse(response.text || 'null');
+    const assessment = { verdicts: raw?.verdicts, roadmap: raw?.roadmap, skillsAnalysis: raw?.skillsAnalysis };
+    if (!isAssessment(assessment)) return null;
+    const refs = assessment.skillsAnalysis.map(skill => 'timeRef' in skill ? skill.timeRef : undefined);
+    const cvShares = resolveShares(refs, values);
+    const skillsAnalysis = assessment.skillsAnalysis.map(({ name, obsolescenceScore, reasoning }) =>
+      ({ name, obsolescenceScore, reasoning }));
+    return { ...assessment, skillsAnalysis, ...(cvShares && { cvShares }) };
   };
 }

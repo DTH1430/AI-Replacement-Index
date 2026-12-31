@@ -3,7 +3,7 @@ import { Download, Facebook, Link, Linkedin, Share2, X } from 'lucide-react';
 import type { Analysis } from '../lib/analysis';
 import { drawPoster } from '../lib/poster';
 
-export default function Share({ result, demo }: { result: Analysis; demo: boolean }) {
+export default function Share({ result, demo, adjusted }: { result: Analysis; demo: boolean; adjusted: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [name, setName] = useState('');
@@ -14,16 +14,22 @@ export default function Share({ result, demo }: { result: Analysis; demo: boolea
   const url = new URL(location.pathname, location.origin);
   if (!demo) url.searchParams.set('challenge', String(result.probability));
   const message = demo ? 'Thử phân tích CV với AI Replacement Index' :
-    `Điểm rủi ro tự động hóa của tôi là ${result.probability}/100. Bạn có thể thấp hơn không?`;
+    `Điểm rủi ro tự động hóa của tôi${adjusted ? ' theo thời gian làm việc' : ''} là ${result.probability}/100. Bạn có thể thấp hơn không?`;
   const link = encodeURIComponent(url.href);
 
   useEffect(() => {
+    setStatus('');
+    setManual(false);
+  }, [result.probability]);
+
+  function renderPreview(displayName: string) {
     try {
-      drawPoster(canvas.current!, result, demo, name);
+      drawPoster(canvas.current!, result, demo, displayName, adjusted);
+      setFailed(false);
     } catch {
       setFailed(true);
     }
-  }, [name, result, demo]);
+  }
 
   async function copy() {
     try {
@@ -60,7 +66,7 @@ export default function Share({ result, demo }: { result: Analysis; demo: boolea
     <h2>{demo ? 'Chia sẻ bản mẫu' : 'Thách đấu bạn bè'}</h2>
     <small>{demo ? 'Liên kết mở trang phân tích CV.' : 'Liên kết chỉ chứa điểm số của bạn. Điểm càng thấp, rủi ro càng nhỏ.'}</small>
     <div className="actions">
-      <button className="primary" onClick={() => { setPosterStatus(''); dialog.current?.showModal(); }}><Share2 size={18}/>Tạo ảnh kết quả</button>
+      <button className="primary" onClick={() => { setPosterStatus(''); renderPreview(name); dialog.current?.showModal(); }}><Share2 size={18}/>Tạo ảnh kết quả</button>
       <button onClick={copy}><Link size={17}/>Sao chép liên kết</button>
       <a href={`https://www.facebook.com/sharer/sharer.php?u=${link}`} target="_blank" rel="noreferrer" aria-label="Chia sẻ liên kết lên Facebook"><Facebook size={19}/></a>
       <a href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(message)}&url=${link}`} target="_blank" rel="noreferrer" aria-label="Chia sẻ liên kết lên X">X</a>
@@ -71,7 +77,7 @@ export default function Share({ result, demo }: { result: Analysis; demo: boolea
     <dialog ref={dialog} className="poster" aria-labelledby="poster-title">
       <button className="close" aria-label="Đóng ảnh" onClick={() => dialog.current?.close()}><X/></button>
       <h2 id="poster-title">Ảnh kết quả</h2>
-      <label>Tên trên ảnh (tùy chọn)<input value={name} onChange={e => setName(e.target.value)} maxLength={34} placeholder="Tên hoặc biệt danh"/></label>
+      <label>Tên trên ảnh (tùy chọn)<input value={name} onChange={e => { setName(e.target.value); renderPreview(e.target.value); }} maxLength={34} placeholder="Tên hoặc biệt danh"/></label>
       <canvas ref={canvas} width={1080} height={1350} aria-label="Xem trước ảnh kết quả"/>
       <small>Kiểm tra thông tin trên ảnh trước khi chia sẻ.</small>
       <div className="actions">

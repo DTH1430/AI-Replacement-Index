@@ -4,7 +4,17 @@
 
 ## Cách tính điểm và nhận xét
 
-Gemini cho điểm từng kỹ năng từ 0 đến 100. Máy chủ lấy tổng chia cho số kỹ năng, làm tròn đến số nguyên gần nhất, với 0,5 làm tròn lên. Các kỹ năng có trọng số bằng nhau. Mở **Cách tính điểm** để xem phép tính của CV hiện tại. Các lần phân tích khác nhau có thể chọn kỹ năng hoặc cho điểm khác nhau.
+Gemini cho điểm từng kỹ năng từ 0 đến 100. Điểm gốc là trung bình cộng của các điểm kỹ năng. Mở **Cách tính điểm** để xem phép tính của CV hiện tại. Các lần phân tích khác nhau có thể chọn kỹ năng hoặc cho điểm khác nhau.
+
+### Phân bổ thời gian
+
+Nếu CV ghi rõ phần trăm thời gian cho từng nhóm (ví dụ “Soạn bài 40% thời gian, giảng dạy 60%”), Gemini ghép mỗi nhóm với một tỷ lệ trong văn bản ngay trong lần phân tích CV. Máy chủ đối chiếu từng vị trí, kiểm tra đủ nhóm, không dùng lại cùng một vị trí và yêu cầu tổng đúng 100%. Nếu thiếu, mơ hồ hoặc sai tổng, ứng dụng chia đều và dùng trung bình cộng chính xác. Các tỷ lệ hiển thị có độ chính xác 0,1%.
+
+Kéo thanh trượt hoặc nhập phần trăm thời gian cho từng nhóm trong một tuần điển hình. Khóa nhóm đã chỉnh đúng để giữ nguyên tỷ lệ đó. Phần còn lại được phân bổ theo tỷ lệ hiện có giữa các nhóm chưa khóa, hoặc chia đều nếu các nhóm đó đều bằng 0. Tổng luôn bằng 100%. **Chia đều** khôi phục điểm gốc. **Theo CV** khôi phục tỷ lệ đã nhận diện nếu có. Cả hai thao tác đều bỏ khóa.
+
+Điểm theo thời gian bằng tổng các tích giữa điểm nhóm và tỷ lệ thời gian của nhóm. Chỉ làm tròn kết quả cuối cùng đến số nguyên gần nhất, với 0,5 làm tròn lên. Chẳng hạn, nếu công việc 80 điểm chiếm 25% và công việc 20 điểm chiếm 75%, điểm mới là 35/100.
+
+Trình duyệt cập nhật điểm, nhãn rủi ro, ảnh và liên kết thách đấu mà không gọi lại Gemini. Nhận xét và lộ trình giữ nguyên. Khi phân tích CV mới để so sánh, ứng dụng ghi nhận điểm đang hiển thị của CV cũ và xác định lại tỷ lệ từ CV mới. Tỷ lệ đã chỉnh chỉ tồn tại trong phiên xem kết quả.
 
 Để giảm dao động, Gemini nhóm các tác vụ theo đầu ra, chấm điểm trước khi viết nhận xét và dùng chung tiêu chí về mức độ tự chủ của AI. Với `gemini-3-flash-preview`, máy chủ đặt `temperature` bằng 0 và `seed` bằng 42. Mỗi lần gửi CV thật đều gọi API mới. Cấu hình này không bảo đảm kết quả giống hệt nhau khi thay đổi mô hình hoặc khi nhà cung cấp cập nhật dịch vụ.
 
